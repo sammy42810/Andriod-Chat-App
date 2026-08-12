@@ -118,17 +118,22 @@ public class RestMethod {
         /*
          * TODO Wrap the okhttp client with a retrofit stub factory.
          */
-        return null;
+        Retrofit retrofit = new Retrofit.Builder()
+                .baseUrl(serverUri.toString())
+                .client(client)
+                .addConverterFactory(GsonConverterFactory.create(gson))
+                .build();
+        return retrofit.create(ServerApi.class);
     }
 
 
     public ChatServiceResponse perform(RegisterRequest request) {
-//        try {
+        try {
             Log.d(TAG, "Performing REST method for registration....");
             ServerApi server = createClient(request.registerUrl, request);
             Response<Void> response = null;
             // TODO execute the Web service call
-
+            response = server.register(request.chatName).execute();
 
             if (response.isSuccessful()) {
                 Log.d(TAG, "Received positive response from the server: "+response.code());
@@ -142,14 +147,14 @@ public class RestMethod {
                 return errorResponse;
             }
 
-//        } catch (IOException e) {
-//            Log.e(TAG, "Registration: Web service error.", e);
-//            ErrorResponse errorResponse = new ErrorResponse();
-//            errorResponse.responseCode = UNAVAILABLE_CODE;
-//            errorResponse.responseMessage = UNAVAILABLE_MESSAGE;
-//            errorResponse.errorMessage = e.getMessage();
-//            return errorResponse;
-//        }
+        } catch (IOException e) {
+            Log.e(TAG, "Registration: Web service error.", e);
+            ErrorResponse errorResponse = new ErrorResponse();
+            errorResponse.responseCode = UNAVAILABLE_CODE;
+            errorResponse.responseMessage = UNAVAILABLE_MESSAGE;
+            errorResponse.errorMessage = e.getMessage();
+            return errorResponse;
+        }
     }
 
     /*
@@ -157,19 +162,25 @@ public class RestMethod {
      */
 
     public ChatServiceResponse perform(PostMessageRequest request) {
-//        try {
+        try {
             ServerApi server = createClient(Objects.requireNonNull(Settings.getServerUri(context)), request);
             Log.d(TAG, String.format("Uploading \"%s\" in chatroom %s", request.message.messageText, request.message.chatroom));
 
             Response<Void> response = null;
             // TODO execute the Web service call
-
+            response = server.postMessage(request.chatName, request.message).execute();
 
             if (response.isSuccessful()) {
                 Log.d(TAG, "Received positive response from the server: "+response.code());
                 PostMessageResponse postMessageResponse = (PostMessageResponse) request.getResponse();
                 // TODO return the globally unique sequence number assigned by the server to this message
-
+                String location = response.headers().get(LOCATION_HEADER);
+                if (location != null) {
+                    String seqNum = Uri.parse(location).getLastPathSegment();
+                    if (seqNum != null) {
+                        postMessageResponse.setMessageId(Long.parseLong(seqNum));
+                    }
+                }
 
                 return postMessageResponse;
             } else {
@@ -181,14 +192,14 @@ public class RestMethod {
                 return errorResponse;
             }
 
-//        } catch (IOException e) {
-//            Log.e(TAG, "Posting message: Web service error.", e);
-//            ErrorResponse errorResponse = new ErrorResponse();
-//            errorResponse.responseCode = UNAVAILABLE_CODE;
-//            errorResponse.responseMessage = UNAVAILABLE_MESSAGE;
-//            errorResponse.errorMessage = e.getMessage();
-//            return errorResponse;
-//        }
+        } catch (IOException e) {
+            Log.e(TAG, "Posting message: Web service error.", e);
+            ErrorResponse errorResponse = new ErrorResponse();
+            errorResponse.responseCode = UNAVAILABLE_CODE;
+            errorResponse.responseMessage = UNAVAILABLE_MESSAGE;
+            errorResponse.errorMessage = e.getMessage();
+            return errorResponse;
+        }
     }
 
 

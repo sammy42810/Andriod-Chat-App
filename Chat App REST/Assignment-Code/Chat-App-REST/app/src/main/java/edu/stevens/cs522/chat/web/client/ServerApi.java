@@ -16,8 +16,10 @@ public interface ServerApi {
 
     public final static String CHAT_NAME = "chat-name";
 
-    public Call<Void> register(String chatName);
+    @POST("chat")
+    public Call<Void> register(@Query(CHAT_NAME) String chatName);
 
-    public Call<Void> postMessage(String chatName, Message chatMessage);
+    @POST("chat/{chat-name}")
+    public Call<Void> postMessage(@Path(CHAT_NAME) String chatName, @Body Message chatMessage);
 
 }

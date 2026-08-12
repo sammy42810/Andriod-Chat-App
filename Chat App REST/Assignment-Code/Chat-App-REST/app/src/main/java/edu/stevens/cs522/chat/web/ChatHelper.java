@@ -41,7 +41,7 @@ public class ChatHelper {
     public void register (Uri chatServer, String chatName) {
         if (chatName != null && !chatName.isEmpty()) {
             // TODO register with the cloud chat service
-
+            RegisterService.register(context, chatServer, chatName);
         }
     }
 
@@ -65,6 +65,8 @@ public class ChatHelper {
              *               *
              * Message will be sent immediately.
              */
+            OneTimeWorkRequest request = new OneTimeWorkRequest(PostMessageWorker.class, data);
+            workManager.enqueueUniqueWork(request);
 
         }
     }

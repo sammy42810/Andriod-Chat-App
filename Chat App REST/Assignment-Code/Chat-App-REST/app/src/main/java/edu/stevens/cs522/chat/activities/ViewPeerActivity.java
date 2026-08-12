@@ -56,6 +56,12 @@ public class ViewPeerActivity extends FragmentActivity {
         }
 
         // TODO Set the fields of the UI
+        TextView userName = findViewById(R.id.view_user_name);
+        TextView timestamp = findViewById(R.id.view_timestamp);
+        TextView location = findViewById(R.id.view_location);
+        userName.setText(getString(R.string.view_user_name, peer.name));
+        timestamp.setText(getString(R.string.view_timestamp, formatTimestamp(peer.timestamp)));
+        location.setText(getString(R.string.view_location, peer.latitude, peer.longitude));
 
         // End TODO
 
@@ -67,9 +73,14 @@ public class ViewPeerActivity extends FragmentActivity {
         messageList.setAdapter(messageAdapter);
 
         // TODO open the view model
+        PeerViewModel peerViewModel = new ViewModelProvider(this).get(PeerViewModel.class);
 
         // TODO query the database asynchronously, and use messagesAdapter to display the result
         Log.d(TAG, "Getting messages for peer id = "+ peer.id);
+        peerViewModel.fetchMessagesFromPeer(peer).observe(this, messages -> {
+            messageAdapter.setMessages(messages);
+            messageAdapter.notifyDataSetChanged();
+        });
 
     }
 

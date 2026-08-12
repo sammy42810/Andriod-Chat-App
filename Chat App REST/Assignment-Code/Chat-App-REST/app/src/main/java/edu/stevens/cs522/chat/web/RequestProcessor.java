@@ -100,6 +100,8 @@ public class RequestProcessor {
             chatDatabase.chatroomDao().insert(new Chatroom(context.getString(R.string.default_chat_room)));
 
             // TODO save the server URI and user name in settings
+            Settings.saveServerUri(context, request.registerUrl);
+            Settings.saveChatName(context, request.chatName);
 
         }
         return response;
@@ -112,7 +114,8 @@ public class RequestProcessor {
         Log.d(TAG, "Inserting the message into the local database.");
         long id = -1;  // Local PK of the message in the DB
         // TODO insert the message into the local database (remember its primary key)
-
+        id = chatDatabase.requestDao().insert(request.message);
+        request.message.id = id;
 
         /*
          * We are (for now) synchronously uploading messages to the server.
@@ -124,6 +127,7 @@ public class RequestProcessor {
             PostMessageResponse postMessageResponse = (PostMessageResponse) response;
 
             // TODO update the message in the database with its globally unique sequence number
+            chatDatabase.requestDao().updateSeqNum(id, postMessageResponse.getMessageId());
 
         } else if (response instanceof ErrorResponse) {
             ErrorResponse errorResponse = (ErrorResponse)response;

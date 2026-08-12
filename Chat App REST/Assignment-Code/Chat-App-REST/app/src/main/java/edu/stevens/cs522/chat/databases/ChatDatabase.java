@@ -20,7 +20,8 @@ import edu.stevens.cs522.chat.entities.UUIDConverter;
  */
 
 // TODO Add annotations (including @TypeConverters)
-
+@Database(entities = {Chatroom.class, Peer.class, Message.class}, version = 1, exportSchema = true)
+@TypeConverters({TimestampConverter.class, UUIDConverter.class})
 public abstract class ChatDatabase extends RoomDatabase {
 
     private static final String DATABASE_NAME = "messages.db";

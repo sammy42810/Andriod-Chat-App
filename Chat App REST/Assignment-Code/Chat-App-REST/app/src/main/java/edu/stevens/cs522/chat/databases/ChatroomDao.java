@@ -15,21 +15,25 @@ import edu.stevens.cs522.chat.entities.Chatroom;
 /*
  * Make sure to declare an index on chatroom name, that specifies chat names are unique.
  */
+@Dao
 public abstract class ChatroomDao {
 
     /*
      * List of chatrooms for the UI (asynchronous)
      */
+    @Query("SELECT * FROM Chatroom")
     public abstract LiveData<List<Chatroom>> fetchAllChatrooms();
 
     /*
      * List of chatrooms to be synced with the server (synchronous)
      */
+    @Query("SELECT * FROM Chatroom")
     public abstract List<Chatroom> getAllChatrooms();
 
     /*
      * Insert a chatroom, ignore conflict if it already occurs
      */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     public abstract void insert(Chatroom chatroom);
 
 }

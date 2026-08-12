@@ -73,6 +73,9 @@ public abstract class MessageAdapter extends RecyclerView.Adapter<MessageAdapter
 
         // TODO set the fields of the view for the message
         // Use getHeading() to get the heading in the message
+        Message message = messages.get(position);
+        viewHolder.setMetadata(getHeading(message));
+        viewHolder.setMessage(message.messageText);
 
     }
 

@@ -61,6 +61,9 @@ public class RegisterService extends Service {
     // Use builder pattern to construct notification.
     protected Notification.Builder notificationBuilder;
 
+    // Set when the user cancels registration, so we don't overwrite the "canceled" notification.
+    protected volatile boolean canceled;
+
     public static void register(Context context, Uri serverUri, String chatName) {
         Intent intent = new Intent(context, RegisterService.class);
         intent.setAction(ACTION_REGISTER);
@@ -99,6 +102,17 @@ public class RegisterService extends Service {
         if (ACTION_CANCEL.equals(action)) {
             Log.d(TAG, "User requested that registration be canceled!");
             cancelRegistration();
+
+            // Update the notification to let the user know registration was canceled.
+            Notification canceledNotification =
+                    createNotificationBuilder()
+                            .setContentText(getText(R.string.register_canceled_notification_message))
+                            .setTicker(getText(R.string.register_canceled_ticker_text))
+                            .build();
+            NotificationManager notificationManager = getSystemService(NotificationManager.class);
+            notificationManager.notify(notificationId, canceledNotification);
+
+            stopForeground(Service.STOP_FOREGROUND_DETACH);
             stopSelf(startId);
             return START_NOT_STICKY;
         }
@@ -131,6 +145,14 @@ public class RegisterService extends Service {
          */
         // You will need this to create the Notification.Action.
         Icon icon = Icon.createWithResource(this, R.drawable.ic_chat);
+
+        Intent cancelIntent = new Intent(this, RegisterService.class);
+        cancelIntent.setAction(ACTION_CANCEL);
+        PendingIntent pendingCancelIntent =
+                PendingIntent.getService(this, 0, cancelIntent, PendingIntent.FLAG_IMMUTABLE);
+        Notification.Action cancelAction =
+                new Notification.Action.Builder(icon, getString(R.string.register_cancel_button_label), pendingCancelIntent).build();
+        notificationBuilder.addAction(cancelAction);
 
 
 
@@ -199,17 +221,29 @@ public class RegisterService extends Service {
                     NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
 
                     // Use notification to report registration result
-                    if (registerResponse != null && !(registerResponse instanceof ErrorResponse)) {
+                    if (canceled) {
+                        // Cancellation already updated the notification; nothing more to report.
+                    } else if (registerResponse != null && !(registerResponse instanceof ErrorResponse)) {
 
                         // TODO let user know request succeeded (update the notification)
                         // DO NOT DISPLAY A TOAST (It's unsafe.  Why?)
-
+                        Notification registered =
+                                createNotificationBuilder()
+                                        .setContentText(getText(R.string.registered_notification_message))
+                                        .setTicker(getText(R.string.registered_ticker_text))
+                                        .build();
+                        notificationManager.notify(notificationId, registered);
 
                     } else {
 
                         // TODO let user know request failed (update the notification)
                         // DO NOT DISPLAY A TOAST (It's unsafe.  Why?)
-
+                        Notification failed =
+                                createNotificationBuilder()
+                                        .setContentText(getText(R.string.register_failed_notification_message))
+                                        .setTicker(getText(R.string.register_failed_ticker_text))
+                                        .build();
+                        notificationManager.notify(notificationId, failed);
 
                     }
 
@@ -270,6 +304,7 @@ public class RegisterService extends Service {
 
     protected void cancelRegistration() {
         Log.d(TAG, "Cancelling registration, interrupting background thread....");
+        canceled = true;
         executor.shutdownNow();
         /*
          * Executor thread will receive InterruptedException and stop the service.
