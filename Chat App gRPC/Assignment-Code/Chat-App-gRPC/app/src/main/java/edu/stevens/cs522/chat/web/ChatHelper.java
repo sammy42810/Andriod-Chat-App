@@ -43,6 +43,7 @@ public class ChatHelper {
     public void register (Uri chatServer, String chatName) {
         if (chatName != null && !chatName.isEmpty()) {
             // TODO register with the cloud chat service
+            RegisterService.register(context, chatServer, chatName);
         }
     }
 
@@ -64,6 +65,8 @@ public class ChatHelper {
             /*
              * TODO enqueue a request with workManager to post this message
              */
+            OneTimeWorkRequest postRequest = new OneTimeWorkRequest(PostMessageWorker.class, data);
+            workManager.enqueueUniqueWork(postRequest);
 
         }
     }
@@ -78,6 +81,9 @@ public class ChatHelper {
         }
 
         // TODO schedule periodic synchronization with message database
+        Bundle data = new Bundle();
+        syncRequest = new PeriodicWorkRequest(SynchronizeWorker.class, data, SYNC_INTERVAL);
+        workManager.enqueuePeriodicUniqueWork(syncRequest);
 
     }
 
@@ -89,7 +95,8 @@ public class ChatHelper {
         }
 
         // TODO cancel periodic synchronization with message database
-
+        workManager.cancelPeriodicUniqueWork(syncRequest);
+        syncRequest = null;
 
     }
 

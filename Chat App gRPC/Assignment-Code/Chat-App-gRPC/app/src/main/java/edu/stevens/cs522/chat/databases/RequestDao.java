@@ -90,6 +90,7 @@ public abstract class RequestDao {
             insert(message);
         }
         // TODO immediately update the last sequence number, in case the connection is broken.
+        updateLastSequenceNumber(message.seqNum);
     }
 
 }

@@ -31,7 +31,15 @@ public class PeerViewModel extends AndroidViewModel {
     // TODO finish this
 
     public LiveData<List<Message>> fetchMessagesFromPeer(Peer peer) {
-        return null;
+        if (currentPeer == null || !peer.name.equals(currentPeer.name)) {
+            messages = loadMessages(peer);
+        }
+        return messages;
+    }
+
+    private LiveData<List<Message>> loadMessages(Peer peer) {
+        currentPeer = peer;
+        return chatDatabase.messageDao().fetchMessagesFromPeer(peer.name);
     }
 
     @Override

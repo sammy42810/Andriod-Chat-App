@@ -64,6 +64,9 @@ public class MessagesFragment extends Fragment implements OnClickListener {
     // Display list of messages in a chatroom (with senders identified in message headings)
     private MessageAdapter messagesAdapter;
 
+    // Need to remove observer when we leave a chatroom
+    private LiveData<List<Message>> messages;
+
 
     public MessagesFragment() {
     }
@@ -106,7 +109,8 @@ public class MessagesFragment extends Fragment implements OnClickListener {
         messageList.setLayoutManager(new LinearLayoutManager(requireActivity()));
 
         // TODO Initialize the recyclerview and adapter for messages
-
+        messagesAdapter = new MessageSenderAdapter();
+        messageList.setAdapter(messagesAdapter);
 
          return rootView;
     }
@@ -115,7 +119,8 @@ public class MessagesFragment extends Fragment implements OnClickListener {
         super.onViewCreated(view, savedInstanceState);
 
         // TODO get the view models
-
+        chatViewModel = new ViewModelProvider(this).get(ChatViewModel.class);
+        sharedViewModel = new ViewModelProvider(requireActivity()).get(SharedViewModel.class);
 
         // Rely on live data to requery the messages if the chatroom selection changes
         queryMessages(sharedViewModel.getSelected());
@@ -137,6 +142,15 @@ public class MessagesFragment extends Fragment implements OnClickListener {
         }
 
         // TODO query the database asynchronously, and use messagesAdapter to display the result
+        if (messages != null) {
+            messages.removeObservers(getViewLifecycleOwner());
+        }
+
+        messages = chatViewModel.fetchAllMessages(chatroom);
+        messages.observe(getViewLifecycleOwner(), newMessages -> {
+            messagesAdapter.setMessages(newMessages);
+            messagesAdapter.notifyDataSetChanged();
+        });
 
     }
 

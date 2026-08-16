@@ -28,7 +28,14 @@ public class PeersViewModel extends AndroidViewModel {
     // TODO finish this
 
     public LiveData<List<Peer>> fetchAllPeers() {
-        return null;
+        if (peers == null) {
+            peers = loadPeers();
+        }
+        return peers;
+    }
+
+    private LiveData<List<Peer>> loadPeers() {
+        return chatDatabase.peerDao().fetchAllPeers();
     }
 
 

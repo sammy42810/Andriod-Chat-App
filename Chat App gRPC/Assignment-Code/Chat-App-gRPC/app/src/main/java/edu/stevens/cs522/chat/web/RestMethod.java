@@ -82,6 +82,11 @@ public class RestMethod {
 
             // https://github.com/grpc/grpc-java/blob/master/documentation/android-channel-builder.md
             // TODO create the channel
+            channel = AndroidChannelBuilder.forAddress(host, port)
+                    .context(context)
+                    .intercept(interceptor)
+                    .usePlaintext()
+                    .build();
 
         }
         return channel;
@@ -120,7 +125,8 @@ public class RestMethod {
             RegistrationRequest registration = RegistrationRequest.newBuilder().setLocation(location).build();
 
             // TODO execute the blocking Web service call
-
+            ChatServiceBlockingStub stub = createClient(request.chatServer, request);
+            stub.register(registration);
 
             Log.d(TAG, "Registration request succeeded!");
             return request.getResponse();
@@ -162,6 +168,7 @@ public class RestMethod {
                     downloadObserver.onPeer(intern(item.getPeer()));
                 } else if (item.hasMessage()) {
                     // TODO upsert the message (may be one of our own with updated seq number)
+                    downloadObserver.onMessage(intern(item.getMessage()));
                 }
             }
 
@@ -176,8 +183,10 @@ public class RestMethod {
             }
         };
 
-        StreamObserver<UploadItem> requestProducer = null;
         // TODO get and invoke a streaming client stub
+        Uri serverUri = Settings.getServerUri(context);
+        ChatServiceStub stub = createStreamingClient(serverUri, request);
+        final StreamObserver<UploadItem> requestProducer = stub.sync(responseConsumer);
 
         /*
          * Wrap the request producer in an upload observer.
@@ -187,7 +196,14 @@ public class RestMethod {
             @Override
             public void onSync(long lastSequenceNumber, Double longitude, Double latitude) {
                 // TODO
-
+                SyncRequest.Builder syncRequest = SyncRequest.newBuilder().setVersion(lastSequenceNumber);
+                if (longitude != null && latitude != null) {
+                    syncRequest.setLocation(Location.newBuilder()
+                            .setLongitude(longitude)
+                            .setLatitude(latitude)
+                            .build());
+                }
+                requestProducer.onNext(UploadItem.newBuilder().setRequest(syncRequest.build()).build());
             }
 
             @Override
@@ -198,6 +214,7 @@ public class RestMethod {
             @Override
             public void onMessage(Message message) {
                 // TODO
+                requestProducer.onNext(UploadItem.newBuilder().setMessage(extern(message)).build());
             }
 
             @Override

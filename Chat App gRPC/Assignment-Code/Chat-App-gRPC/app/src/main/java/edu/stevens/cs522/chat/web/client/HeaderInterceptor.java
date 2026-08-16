@@ -47,6 +47,9 @@ public class HeaderInterceptor implements ClientInterceptor {
                 /* put custom headers */
                 headers.put(APPLICATION_ID_KEY, appId.toString());
                 // TODO add chat name header
+                if (chatName != null) {
+                    headers.put(CHAT_NAME_KEY, chatName);
+                }
 
                 super.start(responseListener, headers);
             }

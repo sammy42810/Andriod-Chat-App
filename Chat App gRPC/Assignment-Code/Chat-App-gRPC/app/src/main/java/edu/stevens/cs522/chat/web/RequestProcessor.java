@@ -113,6 +113,8 @@ public class RequestProcessor {
             chatDatabase.requestDao().initLastSequenceNumber();
 
             // TODO save the server URI and user name in settings
+            Settings.saveServerUri(context, request.chatServer);
+            Settings.saveChatName(context, request.chatName);
 
         }
         return response;
@@ -128,6 +130,7 @@ public class RequestProcessor {
         Log.d(TAG, "Inserting the message into the local database.");
         long id = -1;  // Local PK of the message in the DB
         // TODO insert the message into the local database
+        id = chatDatabase.requestDao().insert(request.message);
 
         /*
          * We will just insert the message into the database, and rely on periodic
@@ -174,6 +177,7 @@ public class RequestProcessor {
 
             public void onMessage(Message message) {
                 // TODO upsert the message (may be one of our own with a seq number updated by the server)
+                chatDatabase.requestDao().upsert(myAppID, message);
             }
 
             @Override
@@ -226,7 +230,10 @@ public class RequestProcessor {
             /*
              * TODO Upload the messages that we have not yet uploaded to the server.
              */
-
+            final List<Message> unsentMessages = chatDatabase.requestDao().getUnsentMessages();
+            for (Message message : unsentMessages) {
+                uploader.onMessage(message);
+            }
 
             Log.i(TAG, "Finished uploading data to server");
             uploader.onCompleted();

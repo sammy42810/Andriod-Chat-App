@@ -132,6 +132,14 @@ public class RegisterService extends Service {
         // You will need this to create the Notification.Action.
         Icon icon = Icon.createWithResource(this, R.drawable.ic_chat);
 
+        Intent cancelIntent = new Intent(this, RegisterService.class);
+        cancelIntent.setAction(ACTION_CANCEL);
+        PendingIntent pendingCancelIntent =
+                PendingIntent.getService(this, 0, cancelIntent, PendingIntent.FLAG_IMMUTABLE);
+        Notification.Action cancelAction =
+                new Notification.Action.Builder(icon, getString(R.string.register_cancel_button_label), pendingCancelIntent).build();
+        notificationBuilder.addAction(cancelAction);
+
 
         /*
          * Now construct the notification, set the service type and bind the service to the foreground
@@ -202,13 +210,23 @@ public class RegisterService extends Service {
 
                         // TODO let user know request succeeded (update the notification)
                         // DO NOT DISPLAY A TOAST (It's unsafe.  Why?)
-
+                        Notification success = createNotificationBuilder()
+                                .setContentText(getString(R.string.registered_notification_message))
+                                .setTicker(getString(R.string.registered_ticker_text))
+                                .setAutoCancel(true)
+                                .build();
+                        notificationManager.notify(notificationId, success);
 
                     } else {
 
                         // TODO let user know request failed (update the notification)
                         // DO NOT DISPLAY A TOAST (It's unsafe.  Why?)
-
+                        Notification failure = createNotificationBuilder()
+                                .setContentText(getString(R.string.register_failed_notification_message))
+                                .setTicker(getString(R.string.register_failed_ticker_text))
+                                .setAutoCancel(true)
+                                .build();
+                        notificationManager.notify(notificationId, failure);
 
                     }
 

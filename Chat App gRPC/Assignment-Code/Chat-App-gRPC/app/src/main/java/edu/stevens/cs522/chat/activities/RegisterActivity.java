@@ -69,6 +69,7 @@ public class RegisterActivity extends FragmentActivity implements OnClickListene
         });
 
         // TODO instantiate helper for service (remember to use static context!)
+        helper = new ChatHelper(getApplicationContext());
 
         serverUriText = (EditText) findViewById(R.id.chat_server_text);
         serverUriText.setText(getString(R.string.server_uri_default));
@@ -120,6 +121,7 @@ public class RegisterActivity extends FragmentActivity implements OnClickListene
             Log.d(TAG, "Registering with chat name: "+userName);
 
             // TODO use helper to register
+            helper.register(serverUri, userName);
 
         } else {
 
